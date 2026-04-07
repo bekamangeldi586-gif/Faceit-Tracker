@@ -1,0 +1,227 @@
+{% extends 'stats/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <!-- Search Card -->
+    <div class="card mb-5">
+      <div class="card-body p-4">
+        <h1 class="h5 mb-4" style="text-transform: uppercase; letter-spacing: 1px;">🔍 Search Player</h1>
+        <form action="{% url 'stats:player_search' %}" method="post" class="row g-3">
+          {% csrf_token %}
+          <div class="col-sm-8">
+            <input type="text" name="nickname" class="form-control form-control-lg" placeholder="Enter Faceit nickname..." required>
+          </div>
+          <div class="col-sm-4">
+            <button type="submit" class="btn btn-primary btn-lg w-100">SEARCH</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      ⚠️ {{ error }}
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <!-- Player Profile Card -->
+    {% if player %}
+    <div class="card mb-5">
+      <div class="row g-0 align-items-stretch">
+        <!-- Avatar Section -->
+        <div class="col-md-4 text-center p-5 border-end border-secondary">
+          <div class="mb-3">
+            {% if player.avatar_url %}
+            <img src="{{ player.avatar_url }}" alt="{{ player.nickname }} avatar" class="img-fluid rounded-circle" style="width: 140px; height: 140px; border: 3px solid #FF7A00;">
+            {% else %}
+            <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto" style="width: 140px; height: 140px; font-size: 3rem; border: 3px solid #FF7A00;">
+              {{ player.nickname|first|upper }}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <img src="{% static player.level_badge_filename %}" alt="Faceit level badge" style="height: 80px; width: auto;" />
+          </div>
+          {% if verified %}
+          <span class="badge bg-success" title="Verified">✓ VERIFIED</span>
+          {% endif %}
+        </div>
+
+        <!-- Info Section -->
+        <div class="col-md-8">
+          <div class="card-body p-5">
+            <div class="mb-4">
+              <h2 class="h3 mb-1" style="font-weight: 700;">
+                {% if player.faceit_url %}
+                <a href="{{ player.faceit_url }}" target="_blank" rel="noreferrer" style="color: #FF7A00;">
+                  {{ player.nickname|upper }}
+                </a>
+                {% else %}
+                {{ player.nickname|upper }}
+                {% endif %}
+              </h2>
+              {% if player.steam_nickname %}
+              <p class="mb-2" style="color: #999; font-size: 0.9rem;">🎮 {{ player.steam_nickname }}</p>
+              {% endif %}
+              {% if player.country %}
+              <p class="mb-0" style="color: #999; font-size: 0.9rem;">🌍 {{ player.country|upper }}</p>
+              {% endif %}
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+              <div class="stat-item">
+                <div class="stat-label">Current ELO</div>
+                <div class="stat-value">{{ player.current_elo|default:'—' }}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Recent Wins</div>
+                <div class="stat-value" style="color: #10b981;">{{ recent_wins|default:'—' }}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Recent Losses</div>
+                <div class="stat-value" style="color: #ef4444;">{{ recent_losses|default:'—' }}</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-label">Win Rate</div>
+                <div class="stat-value" style="color: #FF7A00;">{{ win_rate|default:'—' }}%</div>
+              </div>
+            </div>
+
+            <!-- CS:GO Stats -->
+            {% if player.csgo_kd %}
+            <div class="mt-4 pt-4 border-top border-secondary">
+              <p style="font-size: 0.85rem; color: #999; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 1rem;">CS:GO Legacy Stats</p>
+              <div class="row g-3">
+                <div class="col-6">
+                  <p class="mb-1" style="font-size: 0.85rem; color: #999;">Wins</p>
+                  <p class="mb-0 h5" style="color: #10b981;">{{ player.csgo_wins }}</p>
+                </div>
+                <div class="col-6">
+                  <p class="mb-1" style="font-size: 0.85rem; color: #999;">K/D Ratio</p>
+                  <p class="mb-0 h5" style="color: #3b82f6;">{{ player.csgo_kd }}</p>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recent Matches Card -->
+    {% if history %}
+    <div class="card mb-5">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h3 class="card-title h5 mb-0" style="text-transform: uppercase; letter-spacing: 1px;">🎮 Recent Matches ({{ recent_matches_count }})</h3>
+          <div class="d-flex gap-2">
+            <div class="text-center">
+              <div style="font-size: 1.2rem; font-weight: 700; color: #10b981;">{{ recent_wins }}</div>
+              <div style="font-size: 0.75rem; color: #999; text-transform: uppercase;">Wins</div>
+            </div>
+            <div style="color: #555;">|</div>
+            <div class="text-center">
+              <div style="font-size: 1.2rem; font-weight: 700; color: #ef4444;">{{ recent_losses }}</div>
+              <div style="font-size: 0.75rem; color: #999; text-transform: uppercase;">Losses</div>
+            </div>
+            <div style="color: #555;">|</div>
+            <div class="text-center">
+              <div style="font-size: 1.2rem; font-weight: 700; color: #FF7A00;">{{ win_rate }}%</div>
+              <div style="font-size: 0.75rem; color: #999; text-transform: uppercase;">Win Rate</div>
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive" style="background-color: rgba(45, 45, 45, 0.5) !important;">
+          <table class="table table-hover align-middle mb-0" style="background-color: rgba(45, 45, 45, 0.5) !important; color: #e0e0e0 !important;">
+            <thead style="background-color: rgba(26, 26, 26, 0.8) !important;">
+              <tr>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">Date</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">Map</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">Result</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">Score</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">ELO</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">K/D</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">HS%</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important;">ADR</th>
+                <th scope="col" style="color: #FF7A00 !important; background-color: rgba(26, 26, 26, 0.8) !important; text-align: center;">Links</th>
+              </tr>
+            </thead>
+            <tbody style="background-color: rgba(45, 45, 45, 0.5) !important;">
+              {% for match in history %}
+              <tr style="background-color: transparent !important; color: #e0e0e0 !important; border-color: rgba(255, 122, 0, 0.1) !important;">
+                <td style="color: #e0e0e0 !important;">
+                  <small>{{ match.started_at|date:'M d' }}</small><br>
+                  <small style="color: #999;">{{ match.started_at|date:'H:i' }}</small>
+                </td>
+                <td style="color: #e0e0e0 !important;">
+                  <span class="badge" style="background: rgba(255, 122, 0, 0.2); color: #FF7A00;">{{ match.game_mode|upper }}</span>
+                </td>
+                <td style="color: #e0e0e0 !important;">
+                  {% if match.is_win is None %}
+                    <span class="badge bg-secondary">?</span>
+                  {% elif match.is_win %}
+                    <span class="badge bg-success">WIN</span>
+                  {% else %}
+                    <span class="badge bg-danger">LOSS</span>
+                  {% endif %}
+                </td>
+                <td style="color: #e0e0e0 !important;"><strong>{{ match.results.score.faction1 }} - {{ match.results.score.faction2 }}</strong></td>
+                <td style="color: #e0e0e0 !important;">
+                  {% if match.elo_change %}
+                    {% if match.elo_change > 0 %}
+                      <span class="badge bg-success">+{{ match.elo_change }}</span>
+                    {% elif match.elo_change < 0 %}
+                      <span class="badge bg-danger">{{ match.elo_change }}</span>
+                    {% else %}
+                      <span class="badge bg-secondary">0</span>
+                    {% endif %}
+                  {% else %}
+                    <span style="color: #666;">—</span>
+                  {% endif %}
+                </td>
+                <td style="color: #e0e0e0 !important;">
+                  {% if match.player_stats.kd_ratio != '-' %}
+                  <span class="badge bg-info">{{ match.player_stats.kd_ratio }}</span>
+                  {% else %}
+                  <span style="color: #666;">—</span>
+                  {% endif %}
+                </td>
+                <td style="color: #e0e0e0 !important;">
+                  {% if match.player_stats.hs_percent != '-' %}
+                  <span class="badge" style="background: rgba(255, 122, 0, 0.2); color: #FF7A00;">{{ match.player_stats.hs_percent }}%</span>
+                  {% else %}
+                  <span style="color: #666;">—</span>
+                  {% endif %}
+                </td>
+                <td style="color: #e0e0e0 !important;">
+                  {% if match.player_stats.adr != '-' %}
+                  <span class="badge" style="background: rgba(100, 200, 100, 0.2); color: #10b981;">{{ match.player_stats.adr }}</span>
+                  {% else %}
+                  <span style="color: #666;">—</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: center; color: #e0e0e0 !important;">
+                  <div class="btn-group btn-group-sm" role="group">
+                    <a href="{% url 'stats:match_details' match.match_id %}" class="btn btn-outline-primary" title="View stats">📊</a>
+                    <a href="{{ match.faceit_url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary" title="View on Faceit">🔗</a>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+
+
+  </div>
+</div>
+{% endblock %}
